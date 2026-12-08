@@ -14,3 +14,6 @@ pnpm-debug.log*
 .screenshots
 .next2
 .next3
+
+# 本地调试残留
+.trace-test
