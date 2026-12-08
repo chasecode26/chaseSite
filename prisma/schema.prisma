@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Article {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  title       String
+  summary     String
+  contentMd   String   @map("content_md")
+  contentHtml String   @map("content_html")
+  category    String
+  draft       Boolean  @default(false)
+  readMinutes Int      @map("read_minutes")
+  viewCount   Int      @default(0) @map("view_count")
+  publishedAt DateTime @map("published_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  filePath    String   @map("file_path")
+  tags        ArticleTag[]
+  views       PageView[]
+
+  @@map("articles")
+}
+
+model Tag {
+  id       Int          @id @default(autoincrement())
+  name     String       @unique
+  slug     String       @unique
+  articles ArticleTag[]
+
+  @@map("tags")
+}
+
+model ArticleTag {
+  articleId Int @map("article_id")
+  tagId     Int @map("tag_id")
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+  @@map("article_tags")
+}
+
+model Course {
+  id       Int             @id @default(autoincrement())
+  slug     String          @unique
+  title    String
+  subtitle String
+  price    String          @default("")
+  status   String          @default("draft")
+  cover    String          @default("")
+  chapters CourseChapter[]
+
+  @@map("courses")
+}
+
+model CourseChapter {
+  id          Int    @id @default(autoincrement())
+  courseId    Int    @map("course_id")
+  title       String
+  slug        String
+  orderIndex  Int    @map("order_index")
+  contentMd   String @map("content_md")
+  contentHtml String @map("content_html")
+  course      Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, orderIndex])
+  @@map("course_chapters")
+}
+
+model PageView {
+  id        Int      @id @default(autoincrement())
+  path      String
+  articleId Int?     @map("article_id")
+  ipHash    String   @map("ip_hash")
+  createdAt DateTime @default(now()) @map("created_at")
+  article   Article? @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([articleId, ipHash, createdAt])
+  @@map("page_views")
+}
+
+model Subscriber {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("subscribers")
+}
+
+// FTS5 虚拟表及其影子表由 migrations/<ts>_fts5/migration.sql 手写创建。
+// 这里声明为 @@ignore，避免 prisma migrate dev 把它当成 schema 漂移而尝试删除。
+model article_fts {
+  title      Unsupported("")?
+  summary    Unsupported("")?
+  content_md Unsupported("")?
+
+  @@ignore
+}
+
+model article_fts_config {
+  k Unsupported("")  @id
+  v Unsupported("")?
+
+  @@ignore
+}
+
+model article_fts_data {
+  id    Int    @id @default(autoincrement())
+  block Bytes?
+
+  @@ignore
+}
+
+model article_fts_docsize {
+  id Int    @id @default(autoincrement())
+  sz Bytes?
+
+  @@ignore
+}
+
+model article_fts_idx {
+  segid Unsupported("")
+  term  Unsupported("")
+  pgno  Unsupported("")?
+
+  @@id([segid, term])
+  @@ignore
+}
